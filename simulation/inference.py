@@ -37,6 +37,7 @@ def tune_ssd(
         n_jobs=1,
         n_threads=1,
         lmda_path_size=100,
+        min_ratio=0.1,  # Lambda path used in the archived Type I run.
     )
     cv_results = fit["cv_results"]
     failed = cv_results.loc[~cv_results["status"].eq("ok")]

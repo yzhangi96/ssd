@@ -10,19 +10,21 @@ from plot_coefficient_heterogeneity_type_i import (
 )
 from plot_scaling import plot as plot_scaling
 from plot_power import plot as plot_power
+from plot_preview import plot as plot_preview
 
 
 def main() -> None:
     plot_combined()
     plot_scaling()
     plot_power()
+    summaries = sorted((RESULTS_DIR / "type_i_heterogeneity").glob("*_summary_1000.csv"))
+    summary = pd.concat([pd.read_csv(path) for path in summaries], ignore_index=True)
     plot_coefficient_heterogeneity_type_i(
-        pd.concat([pd.read_csv(path) for path in sorted(
-            (RESULTS_DIR / "type_i_heterogeneity").glob("*_summary_1000.csv")
-        )], ignore_index=True),
+        summary,
         FIGURES_DIR / "type_i_coefficient_heterogeneity.png",
         expected_reps=1000,
     )
+    plot_preview(summary, FIGURES_DIR / "ssd_framework_preview.png")
 
 
 if __name__ == "__main__":

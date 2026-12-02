@@ -27,9 +27,15 @@ MARKERS = {
     0.7: "P",
 }
 ROW_LABELS = {
-    "shared_component_null": "Fixed nonzero null row",
-    "fixed_zero": "Fixed zero null row",
+    "shared_component_null": "Nonzero common effect",
+    "fixed_zero": "Zero effect",
 }
+H_COLUMN = "coefficient_heterogeneity"
+
+
+def displayed_summary(summary: pd.DataFrame) -> pd.DataFrame:
+    # The shared target also vanishes at h=1. Show the same grid for both rows.
+    return summary.loc[summary[H_COLUMN].lt(1)]
 
 
 def style_axis(axis) -> None:
@@ -40,7 +46,8 @@ def style_axis(axis) -> None:
 
 
 def plot(summary: pd.DataFrame, output: Path, expected_reps: int = 1000) -> None:
-    h_values = sorted(summary["coefficient_heterogeneity"].unique())
+    summary = displayed_summary(summary)
+    h_values = sorted(summary[H_COLUMN].unique())
     x = np.asarray(h_values, dtype=float)
     rhos = sorted(COLORS)
     y_max = max(0.20, 0.025 * np.ceil(float(summary["rejection_rate"].max()) / 0.025))
@@ -49,12 +56,10 @@ def plot(summary: pd.DataFrame, output: Path, expected_reps: int = 1000) -> None
     for axis, row_role in zip(axes, ROW_LABELS, strict=True):
         role = summary[summary["row_role"].eq(row_role)]
         for rho in rhos:
-            group = role[role["rho_x"].eq(rho)].sort_values(
-                "coefficient_heterogeneity"
-            )
+            group = role[role["rho_x"].eq(rho)].sort_values(H_COLUMN)
             rates = group["rejection_rate"].to_numpy(float)
             axis.plot(
-                x,
+                group[H_COLUMN],
                 rates,
                 color=COLORS[rho],
                 marker=MARKERS[rho],
@@ -66,7 +71,7 @@ def plot(summary: pd.DataFrame, output: Path, expected_reps: int = 1000) -> None
         axis.axhline(0.10, color="#777777", linestyle=(0, (4, 4)), linewidth=1.5)
         axis.set_title(ROW_LABELS[row_role], loc="left", fontsize=16)
         axis.set_xticks(x, [f"{value:g}" for value in h_values])
-        axis.set_xlim(-0.035, 1.035)
+        axis.set_xlim(x[0] - 0.035, x[-1] + 0.035)
         axis.set_ylim(0, y_max)
         style_axis(axis)
         axis.text(
